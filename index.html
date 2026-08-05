@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault — Expense Tracker</title>
+<script>
+  (function(){
+    try{
+      var saved = localStorage.getItem('vault_theme');
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+    }catch(e){ document.documentElement.setAttribute('data-theme','dark'); }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c12;
+    --bg-2: #0e111a;
+    --panel: rgba(255,255,255,0.035);
+    --panel-border: rgba(255,255,255,0.08);
+    --text: #e9ebf1;
+    --text-dim: #8a90a3;
+    --text-faint: #565c70;
+    --gold: #e8c15a;
+    --gold-bright: #fbe7a1;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --sky: #38bdf8;
+    --radius: 18px;
+    --shadow-deep: 0 30px 80px -20px rgba(0,0,0,0.7);
+
+    --grid-line: rgba(255,255,255,0.015);
+    --input-bg: rgba(255,255,255,0.03);
+    --input-bg-focus: rgba(255,255,255,0.05);
+    --hole-grad-1: #14171f;
+    --hole-grad-2: #0a0b10;
+    --scrollbar-thumb: rgba(255,255,255,0.1);
+    --hover-bg: rgba(255,255,255,0.03);
+    --radial-1: rgba(232,193,90,0.08);
+    --radial-2: rgba(52,211,153,0.06);
+    --radial-3: rgba(167,139,250,0.05);
+  }
+
+  html[data-theme="light"]{
+    --bg: #f3f1ea;
+    --bg-2: #ece9df;
+    --panel: rgba(255,255,255,0.55);
+    --panel-border: rgba(30,26,16,0.09);
+    --text: #211d16;
+    --text-dim: #6b6659;
+    --text-faint: #96907f;
+    --shadow-deep: 0 30px 70px -24px rgba(90,75,30,0.22);
+
+    --grid-line: rgba(30,26,16,0.03);
+    --input-bg: rgba(255,255,255,0.65);
+    --input-bg-focus: rgba(255,255,255,0.9);
+    --hole-grad-1: #1c1f28;
+    --hole-grad-2: #0e1016;
+    --scrollbar-thumb: rgba(30,26,16,0.15);
+    --hover-bg: rgba(30,26,16,0.035);
+    --radial-1: rgba(232,193,90,0.16);
+    --radial-2: rgba(52,211,153,0.1);
+    --radial-3: rgba(167,139,250,0.09);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, var(--radial-1), transparent 60%),
+      radial-gradient(1000px 600px at 100% 0%, var(--radial-2), transparent 55%),
+      radial-gradient(800px 500px at 50% 100%, var(--radial-3), transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding: 48px 24px 100px;
+    position:relative;
+    overflow-x:hidden;
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none;
+    mask-image: radial-gradient(circle at 50% 20%, black, transparent 75%);
+    z-index:0;
+    transition: background-image 0.4s ease;
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; position:relative; z-index:1; }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:44px; flex-wrap:wrap; gap:20px;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand-mark{
+    width:42px; height:42px; border-radius:12px;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold) 45%, #8a6d1f 100%);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 8px 24px -6px rgba(232,193,90,0.5), inset 0 1px 1px rgba(255,255,255,0.6);
+    position:relative;
+  }
+  .brand-mark svg{ width:22px; height:22px; }
+  .brand-name{ font-family:'Sora',sans-serif; font-weight:700; font-size:20px; letter-spacing:0.2px; }
+  .brand-sub{ font-size:11px; color:var(--text-faint); letter-spacing:2.5px; text-transform:uppercase; margin-top:2px; }
+
+  .date-pill{
+    font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--text-dim);
+    background:var(--panel); border:1px solid var(--panel-border);
+    padding:9px 16px; border-radius:100px; letter-spacing:0.5px;
+    transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+  }
+
+  .header-right{ display:flex; align-items:center; gap:12px; }
+
+  .theme-toggle{
+    position:relative; width:52px; height:30px; border-radius:100px; cursor:pointer;
+    background:var(--panel); border:1px solid var(--panel-border);
+    transition: background 0.4s ease, border-color 0.4s ease;
+    flex-shrink:0;
+  }
+  .theme-toggle .knob{
+    position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold) 60%, #b3902c);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.6);
+    display:flex; align-items:center; justify-content:center; font-size:12px;
+    transition: transform 0.35s cubic-bezier(.6,-0.28,.2,1.3), background 0.4s ease;
+  }
+  html[data-theme="light"] .theme-toggle .knob{ transform: translateX(22px); }
+
+  /* ---------- Vault Card (signature element) ---------- */
+  .vault-stage{ perspective:1600px; margin-bottom:36px; }
+
+  .vault{
+    position:relative;
+    border-radius:24px;
+    padding:38px 40px;
+    min-height:230px;
+    background:
+      linear-gradient(120deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01) 40%),
+      linear-gradient(160deg, #14171f 0%, #0c0e14 60%, #0a0b10 100%);
+    border:1px solid rgba(255,255,255,0.09);
+    box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255,255,255,0.06);
+    transform-style:preserve-3d;
+    transition: transform 0.15s ease-out;
+    overflow:hidden;
+    will-change:transform;
+  }
+
+  .vault::before{
+    /* metallic sweep shine, mouse-tracked */
+    content:'';
+    position:absolute; inset:-2px;
+    background: radial-gradient(480px circle at var(--mx,50%) var(--my,20%), rgba(232,193,90,0.16), transparent 55%);
+    pointer-events:none;
+    transition: opacity 0.3s;
+    opacity: var(--glow-opacity, 0);
+  }
+
+  .vault::after{
+    /* periodic diagonal shine sweep */
+    content:'';
+    position:absolute; top:0; left:-150%;
+    width:60%; height:100%;
+    background: linear-gradient(75deg, transparent 0%, rgba(255,255,255,0.09) 45%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.09) 55%, transparent 100%);
+    transform: skewX(-18deg);
+    animation: sweep 5.5s ease-in-out infinite;
+    pointer-events:none;
+  }
+
+  @keyframes sweep{
+    0%, 40% { left:-150%; }
+    70%, 100% { left:150%; }
+  }
+
+  .vault-top{ display:flex; justify-content:space-between; align-items:flex-start; position:relative; z-index:2; }
+  .vault-label{
+    font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--text-faint);
+    font-family:'Sora',sans-serif; font-weight:600;
+  }
+  .vault-chip{
+    width:44px; height:32px; border-radius:7px;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold) 50%, #a3811f);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.7), 0 4px 10px rgba(0,0,0,0.4);
+    position:relative;
+  }
+  .vault-chip::before{
+    content:''; position:absolute; inset:5px;
+    border:1px solid rgba(0,0,0,0.25); border-radius:4px;
+  }
+
+  .vault-balance{
+    font-family:'JetBrains Mono', monospace;
+    font-size:clamp(38px, 6vw, 58px);
+    font-weight:700;
+    margin-top:22px;
+    letter-spacing:-1px;
+    background: linear-gradient(180deg, #ffffff 0%, #cfd3de 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    position:relative; z-index:2;
+    text-shadow: 0 0 60px rgba(255,255,255,0.15);
+  }
+  .vault-balance .cents{ font-size:0.5em; opacity:0.55; }
+
+  .vault-bottom{
+    display:flex; gap:32px; margin-top:28px; position:relative; z-index:2; flex-wrap:wrap;
+  }
+  .vault-metric{ display:flex; align-items:center; gap:10px; }
+  .vault-metric .dot{ width:8px; height:8px; border-radius:50%; box-shadow: 0 0 10px currentColor; }
+  .vault-metric.in .dot{ background:var(--emerald); color:var(--emerald); }
+  .vault-metric.out .dot{ background:var(--rose); color:var(--rose); }
+  .vault-metric-text{ font-family:'JetBrains Mono', monospace; font-size:14.5px; }
+  .vault-metric-label{ color:var(--text-faint); font-size:11px; letter-spacing:1px; text-transform:uppercase; margin-bottom:2px; font-family:'Inter',sans-serif; }
+
+  /* ---------- Grid layout ---------- */
+  .grid{ display:grid; grid-template-columns: 1.1fr 1.5fr; gap:24px; align-items:start; }
+  @media (max-width: 880px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:var(--radius);
+    padding:28px;
+    backdrop-filter: blur(20px);
+    position:relative;
+    transition: background 0.4s ease, border-color 0.4s ease;
+  }
+  .panel-title{
+    font-family:'Sora',sans-serif; font-weight:600; font-size:15px;
+    letter-spacing:0.3px; margin-bottom:22px; display:flex; align-items:center; gap:10px;
+  }
+  .panel-title .bar{ width:3px; height:16px; border-radius:3px; background:linear-gradient(180deg, var(--gold-bright), var(--gold)); }
+
+  /* ---------- Form ---------- */
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:11.5px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+  .field input, .field select{
+    width:100%; background:var(--input-bg); border:1px solid var(--panel-border);
+    color:var(--text); padding:12px 14px; border-radius:10px; font-size:14.5px;
+    font-family:'Inter', sans-serif; transition: border-color 0.2s, background 0.4s ease, color 0.4s ease;
+  }
+  .field input::placeholder{ color:var(--text-faint); }
+  .field input:focus, .field select:focus{
+    outline:none; border-color:rgba(232,193,90,0.5); background:var(--input-bg-focus);
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  .type-toggle{ display:flex; gap:8px; margin-bottom:16px; }
+  .type-btn{
+    flex:1; padding:11px; border-radius:10px; border:1px solid var(--panel-border);
+    background:var(--input-bg); color:var(--text-dim); font-size:13.5px; font-weight:500;
+    cursor:pointer; transition: all 0.2s, background 0.4s ease; font-family:'Inter',sans-serif;
+  }
+  .type-btn.active[data-type="expense"]{ background:rgba(251,113,133,0.12); border-color:rgba(251,113,133,0.4); color:var(--rose); }
+  .type-btn.active[data-type="income"]{ background:rgba(52,211,153,0.12); border-color:rgba(52,211,153,0.4); color:var(--emerald); }
+
+  .add-btn{
+    width:100%; padding:14px; border-radius:10px; border:none; cursor:pointer;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold) 60%, #b3902c);
+    color:#1a1406; font-weight:700; font-size:14.5px; font-family:'Sora',sans-serif;
+    letter-spacing:0.3px; margin-top:6px;
+    box-shadow: 0 10px 24px -8px rgba(232,193,90,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .add-btn:hover{ transform:translateY(-2px); box-shadow: 0 14px 30px -8px rgba(232,193,90,0.65); }
+  .add-btn:active{ transform:translateY(0); }
+
+  /* ---------- Right column: breakdown + list ---------- */
+  .breakdown-row{ display:flex; gap:24px; align-items:center; margin-bottom:8px; }
+  .donut-wrap{ position:relative; width:128px; height:128px; flex-shrink:0; }
+  .donut{ width:128px; height:128px; border-radius:50%; transition: background 0.5s ease; }
+  .donut-hole{
+    position:absolute; inset:18px; border-radius:50%;
+    background: linear-gradient(160deg, var(--hole-grad-1), var(--hole-grad-2));
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:1px solid rgba(255,255,255,0.06);
+    transition: background 0.4s ease;
+  }
+  .donut-hole .lbl, .donut-hole .val{ color:#e9ebf1; }
+  .donut-hole .lbl{ font-size:9.5px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; }
+  .donut-hole .val{ font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; margin-top:2px; }
+
+  .legend{ display:flex; flex-direction:column; gap:10px; flex:1; }
+  .legend-item{ display:flex; align-items:center; gap:10px; font-size:13px; }
+  .legend-item .sw{ width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+  .legend-item .name{ color:var(--text-dim); flex:1; }
+  .legend-item .pct{ font-family:'JetBrains Mono',monospace; color:var(--text); font-size:12.5px; }
+  .legend-empty{ color:var(--text-faint); font-size:13px; }
+
+  .divider{ height:1px; background:linear-gradient(90deg, transparent, var(--panel-border), transparent); margin:24px 0; }
+
+  .tx-list{ display:flex; flex-direction:column; gap:6px; max-height:420px; overflow-y:auto; padding-right:4px; }
+  .tx-list::-webkit-scrollbar{ width:5px; }
+  .tx-list::-webkit-scrollbar-thumb{ background:var(--scrollbar-thumb); border-radius:10px; }
+
+  .tx-item{
+    display:flex; align-items:center; gap:14px; padding:12px 10px; border-radius:12px;
+    transition: background 0.2s; animation: rise 0.35s ease;
+  }
+  .tx-item:hover{ background:var(--hover-bg); }
+  @keyframes rise{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+
+  .tx-icon{
+    width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:16px; flex-shrink:0;
+  }
+  .tx-mid{ flex:1; min-width:0; }
+  .tx-name{ font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-meta{ font-size:11.5px; color:var(--text-faint); margin-top:2px; }
+  .tx-amt{ font-family:'JetBrains Mono',monospace; font-weight:600; font-size:14.5px; white-space:nowrap; }
+  .tx-amt.income{ color:var(--emerald); }
+  .tx-amt.expense{ color:var(--rose); }
+  .tx-del{
+    background:none; border:none; color:var(--text-faint); cursor:pointer; font-size:16px;
+    opacity:0; transition:opacity 0.2s, color 0.2s; padding:4px 6px; flex-shrink:0;
+  }
+  .tx-item:hover .tx-del{ opacity:1; }
+  .tx-del:hover{ color:var(--rose); }
+
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--text-faint); }
+  .empty-state .glyph{ font-size:34px; margin-bottom:10px; opacity:0.6; }
+  .empty-state .msg{ font-size:13.5px; }
+
+  footer{ text-align:center; margin-top:60px; color:var(--text-faint); font-size:12px; letter-spacing:0.5px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .vault::after{ animation:none; }
+    .tx-item{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6V12C4 16.5 7.4 20.7 12 22C16.6 20.7 20 16.5 20 12V6L12 2Z" fill="#1a1406"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Vault</div>
+        <div class="brand-sub">Personal Ledger</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="date-pill" id="todayPill"></div>
+      <div class="theme-toggle" id="themeToggle" role="button" aria-label="Toggle light and dark mode" tabindex="0">
+        <div class="knob" id="themeKnob">☀</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="vault-stage">
+    <div class="vault" id="vaultCard">
+      <div class="vault-top">
+        <div class="vault-label">Total Balance</div>
+        <div class="vault-chip"></div>
+      </div>
+      <div class="vault-balance" id="balanceDisplay">$0<span class="cents">.00</span></div>
+      <div class="vault-bottom">
+        <div class="vault-metric in">
+          <span class="dot"></span>
+          <div>
+            <div class="vault-metric-label">Income</div>
+            <div class="vault-metric-text" id="incomeDisplay">$0.00</div>
+          </div>
+        </div>
+        <div class="vault-metric out">
+          <span class="dot"></span>
+          <div>
+            <div class="vault-metric-label">Expenses</div>
+            <div class="vault-metric-text" id="expenseDisplay">$0.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Add transaction -->
+    <div class="panel">
+      <div class="panel-title"><span class="bar"></span>New Entry</div>
+
+      <div class="type-toggle">
+        <button class="type-btn active" data-type="expense" id="btnExpense">Expense</button>
+        <button class="type-btn" data-type="income" id="btnIncome">Income</button>
+      </div>
+
+      <div class="field">
+        <label for="txName">Description</label>
+        <input type="text" id="txName" placeholder="Coffee, rent, freelance payment…" maxlength="40">
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="txAmount">Amount</label>
+          <input type="number" id="txAmount" placeholder="0.00" step="0.01" min="0">
+        </div>
+        <div class="field">
+          <label for="txCategory">Category</label>
+          <select id="txCategory"></select>
+        </div>
+      </div>
+
+      <button class="add-btn" id="addBtn">Add to Ledger</button>
+    </div>
+
+    <!-- Breakdown + list -->
+    <div class="panel">
+      <div class="panel-title"><span class="bar"></span>Spending Breakdown</div>
+      <div class="breakdown-row">
+        <div class="donut-wrap">
+          <div class="donut" id="donutChart"></div>
+          <div class="donut-hole">
+            <div class="lbl">Spent</div>
+            <div class="val" id="donutTotal">$0</div>
+          </div>
+        </div>
+        <div class="legend" id="legend">
+          <div class="legend-empty">Add an expense to see the breakdown.</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-title" style="margin-bottom:14px;"><span class="bar"></span>Recent Activity</div>
+      <div class="tx-list" id="txList"></div>
+    </div>
+  </div>
+
+  <footer>Vault — data stored locally in your browser, never uploaded.</footer>
+</div>
+
+<script>
+(function(){
+  const CATEGORIES = {
+    expense: [
+      { id:'food',      name:'Food & Drink',   icon:'🍽️', color:'#fb7185' },
+      { id:'transport',  name:'Transport',      icon:'🚗', color:'#38bdf8' },
+      { id:'housing',    name:'Housing',        icon:'🏠', color:'#a78bfa' },
+      { id:'shopping',   name:'Shopping',       icon:'🛍️', color:'#f472b6' },
+      { id:'bills',      name:'Bills & Utils',  icon:'💡', color:'#fbbf24' },
+      { id:'health',     name:'Health',         icon:'🩺', color:'#34d399' },
+      { id:'entertain',  name:'Entertainment',  icon:'🎬', color:'#818cf8' },
+      { id:'other',      name:'Other',          icon:'✦',  color:'#8a90a3' },
+    ],
+    income: [
+      { id:'salary',   name:'Salary',    icon:'💼', color:'#34d399' },
+      { id:'freelance',name:'Freelance', icon:'🧾', color:'#e8c15a' },
+      { id:'gift',     name:'Gift',      icon:'🎁', color:'#f472b6' },
+      { id:'other_in', name:'Other',     icon:'✦',  color:'#8a90a3' },
+    ]
+  };
+
+  const el = (id) => document.getElementById(id);
+  const fmt = (n) => n.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+  let currentType = 'expense';
+  let transactions = [];
+
+  // ---- Load from storage ----
+  try {
+    const saved = localStorage.getItem('vault_transactions');
+    if (saved) transactions = JSON.parse(saved);
+  } catch(e) { transactions = []; }
+
+  function save(){
+    try { localStorage.setItem('vault_transactions', JSON.stringify(transactions)); } catch(e){}
+  }
+
+  function categoryList(){ return CATEGORIES[currentType]; }
+
+  function findCategory(type, id){
+    return CATEGORIES[type].find(c => c.id === id) || CATEGORIES[type][CATEGORIES[type].length-1];
+  }
+
+  function populateCategorySelect(){
+    const sel = el('txCategory');
+    sel.innerHTML = '';
+    categoryList().forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = c.icon + '  ' + c.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  function setType(type){
+    currentType = type;
+    el('btnExpense').classList.toggle('active', type==='expense');
+    el('btnIncome').classList.toggle('active', type==='income');
+    populateCategorySelect();
+  }
+
+  el('btnExpense').addEventListener('click', () => setType('expense'));
+  el('btnIncome').addEventListener('click', () => setType('income'));
+
+  function addTransaction(){
+    const name = el('txName').value.trim();
+    const amount = parseFloat(el('txAmount').value);
+    const catId = el('txCategory').value;
+
+    if (!name){ el('txName').focus(); return; }
+    if (!amount || amount <= 0){ el('txAmount').focus(); return; }
+
+    transactions.unshift({
+      id: Date.now(),
+      type: currentType,
+      name,
+      amount: Math.round(amount * 100) / 100,
+      category: catId,
+      date: new Date().toISOString()
+    });
+
+    el('txName').value = '';
+    el('txAmount').value = '';
+    save();
+    renderAll();
+    pulseVault();
+  }
+
+  el('addBtn').addEventListener('click', addTransaction);
+  el('txAmount').addEventListener('keydown', e => { if (e.key === 'Enter') addTransaction(); });
+  el('txName').addEventListener('keydown', e => { if (e.key === 'Enter') addTransaction(); });
+
+  function deleteTransaction(id){
+    transactions = transactions.filter(t => t.id !== id);
+    save();
+    renderAll();
+  }
+
+  function pulseVault(){
+    const v = el('vaultCard');
+    v.style.setProperty('--glow-opacity', '1');
+    setTimeout(() => v.style.setProperty('--glow-opacity', '0'), 500);
+  }
+
+  function renderTotals(){
+    const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    const balance = income - expense;
+
+    const balInt = Math.trunc(Math.abs(balance));
+    const balCents = Math.round((Math.abs(balance) - balInt) * 100).toString().padStart(2,'0');
+    el('balanceDisplay').innerHTML = (balance < 0 ? '-$' : '$') + balInt.toLocaleString('en-US') + '<span class="cents">.' + balCents + '</span>';
+    el('incomeDisplay').textContent = '$' + fmt(income);
+    el('expenseDisplay').textContent = '$' + fmt(expense);
+  }
+
+  function renderDonut(){
+    const expenses = transactions.filter(t => t.type === 'expense');
+    const total = expenses.reduce((s,t)=>s+t.amount, 0);
+    const donut = el('donutChart');
+    const legend = el('legend');
+
+    el('donutTotal').textContent = '$' + Math.round(total).toLocaleString('en-US');
+
+    if (total === 0){
+      donut.style.background = 'conic-gradient(rgba(255,255,255,0.05) 0deg 360deg)';
+      legend.innerHTML = '<div class="legend-empty">Add an expense to see the breakdown.</div>';
+      return;
+    }
+
+    const byCat = {};
+    expenses.forEach(t => {
+      byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    });
+
+    const sorted = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
+
+    let acc = 0;
+    const stops = [];
+    const legendHtml = [];
+
+    sorted.forEach(([catId, amt]) => {
+      const cat = findCategory('expense', catId);
+      const pct = amt / total;
+      const start = acc * 360;
+      acc += pct;
+      const end = acc * 360;
+      stops.push(`${cat.color} ${start}deg ${end}deg`);
+      legendHtml.push(`
+        <div class="legend-item">
+          <span class="sw" style="background:${cat.color}"></span>
+          <span class="name">${cat.icon} ${cat.name}</span>
+          <span class="pct">${Math.round(pct*100)}%</span>
+        </div>
+      `);
+    });
+
+    donut.style.background = `conic-gradient(${stops.join(',')})`;
+    legend.innerHTML = legendHtml.join('');
+  }
+
+  function timeAgo(iso){
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    if (diff < 172800) return 'yesterday';
+    return new Date(iso).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  }
+
+  function renderList(){
+    const list = el('txList');
+    if (transactions.length === 0){
+      list.innerHTML = `<div class="empty-state"><div class="glyph">🪙</div><div class="msg">No entries yet. Add your first transaction to begin.</div></div>`;
+      return;
+    }
+    list.innerHTML = transactions.map(t => {
+      const cat = findCategory(t.type, t.category);
+      return `
+        <div class="tx-item">
+          <div class="tx-icon" style="background:${cat.color}22; color:${cat.color}">${cat.icon}</div>
+          <div class="tx-mid">
+            <div class="tx-name">${escapeHtml(t.name)}</div>
+            <div class="tx-meta">${cat.name} · ${timeAgo(t.date)}</div>
+          </div>
+          <div class="tx-amt ${t.type}">${t.type === 'income' ? '+' : '−'}$${fmt(t.amount)}</div>
+          <button class="tx-del" data-id="${t.id}" title="Delete">✕</button>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('.tx-del').forEach(btn => {
+      btn.addEventListener('click', () => deleteTransaction(Number(btn.dataset.id)));
+    });
+  }
+
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function renderAll(){
+    renderTotals();
+    renderDonut();
+    renderList();
+  }
+
+  // ---- 3D tilt on vault card ----
+  const vault = el('vaultCard');
+  const stage = document.querySelector('.vault-stage');
+  stage.addEventListener('mousemove', (e) => {
+    const rect = vault.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const rotateY = (x - 0.5) * 10;
+    const rotateX = (0.5 - y) * 10;
+    vault.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01,1.01,1.01)`;
+    vault.style.setProperty('--mx', (x*100) + '%');
+    vault.style.setProperty('--my', (y*100) + '%');
+    vault.style.setProperty('--glow-opacity', '1');
+  });
+  stage.addEventListener('mouseleave', () => {
+    vault.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1,1,1)';
+    vault.style.setProperty('--glow-opacity', '0');
+  });
+
+  // ---- Today pill ----
+  el('todayPill').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  // ---- Theme (sombre / light) ----
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    el('themeKnob').textContent = theme === 'light' ? '☀' : '☾';
+    try { localStorage.setItem('vault_theme', theme); } catch(e){}
+  }
+
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem('vault_theme'); } catch(e){}
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  applyTheme(savedTheme || (prefersLight ? 'light' : 'dark'));
+
+  function toggleTheme(){
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'light' ? 'dark' : 'light');
+  }
+
+  el('themeToggle').addEventListener('click', toggleTheme);
+  el('themeToggle').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleTheme(); }
+  });
+
+  // ---- Seed demo data on first run ----
+  if (transactions.length === 0){
+    transactions = [
+      { id:1, type:'income', name:'Monthly Salary', amount:4200, category:'salary', date:new Date(Date.now()-86400000*2).toISOString() },
+      { id:2, type:'expense', name:'Rent', amount:1350, category:'housing', date:new Date(Date.now()-86400000*2).toISOString() },
+      { id:3, type:'expense', name:'Grocery Run', amount:86.40, category:'food', date:new Date(Date.now()-86400000).toISOString() },
+      { id:4, type:'expense', name:'Uber to airport', amount:34.20, category:'transport', date:new Date(Date.now()-3600000*6).toISOString() },
+      { id:5, type:'expense', name:'Netflix', amount:15.49, category:'entertain', date:new Date(Date.now()-3600000*20).toISOString() },
+      { id:6, type:'income', name:'Design freelance', amount:620, category:'freelance', date:new Date(Date.now()-3600000*30).toISOString() },
+    ];
+    save();
+  }
+
+  populateCategorySelect();
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
