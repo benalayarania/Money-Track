@@ -1,81 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vault — Expense Tracker</title>
-  <meta name="description" content="Income and expense tracker with category tiles, monthly analytics and dark mode. Data stays in your browser.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=2">
-</head>
-<body>
-  <a class="skip" href="#add">Skip to add transaction</a>
-  <header class="bar">
-    <h1>Vault<span>.</span></h1>
-    <p>Track income and spending. Stored only in this browser.</p>
-    <button id="themeToggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Dark mode">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    </button>
-  </header>
-
-  <main class="screens">
-    <!-- Home -->
-    <section class="phone" aria-labelledby="homeTitle">
-      <div class="hero">
-        <div class="hero-top"><span class="pill" id="todayLabel"></span></div>
-        <p class="hero-sub" id="homeTitle">This month's spend</p>
-        <p class="hero-amount" id="monthSpend">$0.00</p>
-        <p class="hero-delta" id="monthDelta"></p>
-      </div>
-      <div class="body">
-        <div class="wallet"><span class="wallet-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 13.5h2"/></svg></span><span>Balance</span><strong id="balance">$0.00</strong></div>
-        <div class="list-head"><h2>Recent transactions</h2></div>
-        <ul class="tx" id="txList" aria-live="polite"></ul>
-      </div>
-    </section>
-
-    <!-- Add -->
-    <section class="phone" id="add" aria-labelledby="addTitle" tabindex="-1">
-      <div class="hero hero-short"><h2 id="addTitle" class="screen-title">Select category</h2></div>
-      <div class="body">
-        <div class="seg" role="group" aria-label="Transaction type">
-          <button type="button" id="typeExpense" aria-pressed="true">Expense</button>
-          <button type="button" id="typeIncome" aria-pressed="false">Income</button>
-        </div>
-        <div class="cat-grid" id="catGrid" role="radiogroup" aria-label="Category"></div>
-        <form id="txForm" novalidate>
-          <label for="txName">Description</label>
-          <input id="txName" autocomplete="off" maxlength="40" placeholder="e.g. Groceries">
-          <label for="txAmount">Amount</label>
-          <input id="txAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
-          <p class="err" id="formErr" role="alert"></p>
-          <button class="btn" type="submit">Add transaction</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- Analytics -->
-    <section class="phone" aria-labelledby="anTitle">
-      <div class="hero hero-short"><h2 id="anTitle" class="screen-title">Analytics</h2></div>
-      <div class="body">
-        <div class="chart-card">
-          <div class="legend"><span><i class="d-in"></i>Income</span><span><i class="d-ex"></i>Expense</span></div>
-          <div class="chart" id="chart" role="img" aria-label="Monthly income and expenses, last six months"></div>
-        </div>
-        <div class="duo">
-          <div class="mini"><span class="mini-ico in" aria-hidden="true">+</span><small>Income</small><strong id="curIncome">$0</strong></div>
-          <div class="mini"><span class="mini-ico ex" aria-hidden="true">−</span><small>Expenses</small><strong id="curExpense">$0</strong></div>
-        </div>
-        <div class="list-head"><h2>Spending by category</h2></div>
-        <ul class="breakdown" id="breakdown"></ul>
-      </div>
-    </section>
-  </main>
-
-  <footer class="foot">Vault — data stored locally in your browser, never uploaded.</footer>
-  <script src="js/logic.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Vault tracks income, expenses and budgets in your browser. No account, no server, no bank connection." />
+    <meta name="theme-color" content="#1c2452" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Vault</title>
+    <script>
+      // Before the first paint, so a dark page never flashes white.
+      try {
+        var t = localStorage.getItem('vault_theme')
+        document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Vault needs JavaScript.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
