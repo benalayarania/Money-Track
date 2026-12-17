@@ -52,6 +52,10 @@ Transactions and theme are stored in `localStorage` under the keys `vault_transa
 - No export/import of data and no editing of existing transactions
 - The UI itself has no automated tests (the calculation logic does)
 
+## License
+
+Released under the [MIT License](LICENSE).
+
 ## Author
 
 Rania Ben Alaya — [@benalayarania](https://github.com/benalayarania)
