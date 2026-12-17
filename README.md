@@ -4,18 +4,15 @@ A single-page expense and income tracker that runs entirely in the browser. Add 
 
 ## Features
 
-- Add income and expense transactions with an amount and a category
-- Categories depend on the transaction type (income vs. expense)
-- Running totals for income, expenses and balance
-- Donut chart of spending by category
-- Transaction list with "time ago" labels and delete
-- Light / dark theme toggle
-- Persistence via the browser's `localStorage` (no server, no account)
+- Three screens in a soft purple, mobile-app style: **Home** (month spend, balance, recent transactions), **Select category** (category tiles, income/expense toggle, validated form) and **Analytics** (six-month income vs expense chart, this month's totals, spending by category)
+- Delete transactions; "time ago" labels
+- Light and dark theme (follows the system setting on first visit)
+- Persistence via `localStorage` (no server, no account); data from earlier versions is kept
+- Respects `prefers-reduced-motion`; unit tests for the calculations
 
 ## Technologies
 
-- HTML5, CSS3, vanilla JavaScript (no framework, no build step)
-- Google Fonts
+HTML5, CSS3, vanilla JavaScript, no build step. Tests use Node's built-in runner (`npm test`).
 
 ## Getting started
 
@@ -38,8 +35,12 @@ then visit `http://localhost:8080`.
 
 ```
 .
-├── index.html   # Markup, styles and application logic
-└── README.md
+├── index.html
+├── css/style.css
+├── js/logic.js    # totals, monthly series, category breakdown, time-ago
+├── js/app.js      # UI
+├── tests/logic.test.js
+└── package.json
 ```
 
 ## Data and privacy
@@ -48,9 +49,8 @@ Transactions and theme are stored in `localStorage` under the keys `vault_transa
 
 ## Known limitations / future improvements
 
-- Everything lives in one HTML file; splitting into HTML, CSS and JS files would improve maintainability
 - No export/import of data and no editing of existing transactions
-- No automated tests yet
+- The UI itself has no automated tests (the calculation logic does)
 
 ## Author
 
