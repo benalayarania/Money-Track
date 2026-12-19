@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { budgetStates, byCategory, change as changeOf, filterTransactions, formatDate, formatMoney, monthSeries, NO_FILTER, periodLabel, savingsRate, today, totals, type Transaction } from '../domain/model'
 import { sampleVault } from '../domain/sample'
 import { useStore } from '../store/store'
-import { CategoryIcon, Empty, FlowChart } from '../ui/kit'
+import { CategoryIcon, Empty, FlowChart, tilt } from '../ui/kit'
 import { BudgetMeter } from './Budgets'
 import { TransactionForm } from './TransactionForm'
 
@@ -56,7 +56,7 @@ export function Overview() {
   const delta = changeOf(current.expense, before)
   return (
     <>
-      <section className="hero">
+      <section className="hero" {...tilt}>
         <div>
           <h1>Balance</h1>
           <p className="hero-number">{money(all.net)}</p>
