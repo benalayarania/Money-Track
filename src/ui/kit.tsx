@@ -12,6 +12,27 @@ export function CategoryIcon({ name }: { name: IconName }) {
   return <span className="cat-icon"><Icon aria-hidden /></span>
 }
 
+/** Pointer handlers for a gentle 3D tilt with a moving light sheen (fine pointers only, off for reduced motion). */
+export const tilt = {
+  onPointerMove(e: React.PointerEvent<HTMLElement>) {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
+    el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
+    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    el.classList.add('tilting')
+    el.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`)
+    el.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`)
+  },
+  onPointerLeave(e: React.PointerEvent<HTMLElement>) {
+    const el = e.currentTarget
+    el.classList.remove('tilting')
+    el.style.setProperty('--rx', '0deg')
+    el.style.setProperty('--ry', '0deg')
+  },
+}
+
 interface ControlProps { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }
 export function Field({ label, error, hint, wide, children }: { label: string; error?: string; hint?: string; wide?: boolean; children: (props: ControlProps) => ReactNode }) {
   const id = useId()
